@@ -5,6 +5,8 @@ CREATE TABLE `patients` (
   `email` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
   `contact_number` varchar(20) NOT NULL,
+  `reset_token` varchar(255) DEFAULT NULL,
+  `reset_expires` datetime DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`patient_id`),
   UNIQUE KEY `email` (`email`)

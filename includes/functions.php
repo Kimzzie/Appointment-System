@@ -35,6 +35,21 @@ function escape($str) {
     return htmlspecialchars($str, ENT_QUOTES, 'UTF-8');
 }
 
+function get_base_url() {
+    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || $_SERVER['SERVER_PORT'] == 443 ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'];
+    $path = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+    return $protocol . '://' . $host . $path;
+}
+
+function generate_token($length = 16) {
+    return bin2hex(random_bytes($length));
+}
+
+function create_reset_link($token) {
+    return get_base_url() . '/reset_password.php?token=' . urlencode($token);
+}
+
 function flash($msg, $type = 'success') {
     init_session();
     $_SESSION['flash'] = ['message' => $msg, 'type' => $type];

@@ -81,6 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="form-group"><label>Email Address</label><input type="email" name="email" class="form-control" required></div>
                     <div class="form-group"><label>Password</label><input type="password" name="password" class="form-control" required></div>
                     <button type="submit" class="btn btn-primary btn-block">Sign In →</button>
+                    <div class="auth-footer"><a href="forgot_password.php">Forgot password?</a></div>
                     <div class="auth-footer">Don't have an account? <a href="register.php">Register here</a></div>
                 </form>
             </div>
