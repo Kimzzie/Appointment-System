@@ -3,6 +3,7 @@ require_once 'config/database.php';
 require_once 'includes/functions.php';
 require_login();
 
+$csrf_token = generate_csrf_token();
 $pid = $_SESSION['patient_id'];
 if (!isset($_GET['id'])) { header('Location: appointments.php'); exit; }
 
@@ -43,6 +44,7 @@ if ($row['status'] !== 'pending') {
             <div class="auth-header"><div class="auth-icon"></div><h2>Edit Appointment</h2><p>Update your appointment details below</p></div>
             <div class="auth-body">
                 <form method="POST" action="update_appointment.php">
+                    <input type="hidden" name="csrf_token" value="<?php echo escape($csrf_token); ?>">
                     <input type="hidden" name="id" value="<?php echo $row['appointment_id']; ?>">
                     <div class="form-group">
                         <label>Dental Service</label>
@@ -55,7 +57,7 @@ if ($row['status'] !== 'pending') {
                         </select>
                     </div>
                     <div class="form-row">
-                        <div class="form-group"><label>Appointment Date</label><input type="date" name="appointment_date" class="form-control" value="<?php echo escape($row['appointment_date']); ?>" required></div>
+                        <div class="form-group"><label>Appointment Date</label><input type="date" name="appointment_date" class="form-control" min="<?php echo date('Y-m-d'); ?>" value="<?php echo escape($row['appointment_date']); ?>" required></div>
                         <div class="form-group"><label>Appointment Time</label>
                         <select name="appointment_time" class="form-control" required><option value="">-- Select Time --</option>
                         <?php  // Valid time slots
@@ -87,6 +89,42 @@ if ($row['status'] !== 'pending') {
                 navToggle.classList.toggle('open', expanded);
                 navToggle.setAttribute('aria-expanded', expanded);
             });
+
+            const dateInput = document.querySelector('input[name="appointment_date"]');
+            const timeSelect = document.querySelector('select[name="appointment_time"]');
+
+            function getTodayString() {
+                const today = new Date();
+                const year = today.getFullYear();
+                const month = String(today.getMonth() + 1).padStart(2, '0');
+                const day = String(today.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            function updateTimeOptions() {
+                if (!dateInput || !timeSelect) return;
+                const selectedDate = dateInput.value;
+                const todayString = getTodayString();
+                const isToday = selectedDate === todayString;
+                const now = new Date();
+                const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+                timeSelect.querySelectorAll('option').forEach(option => {
+                    if (!option.value) return;
+                    const [hour, minute] = option.value.split(':').map(Number);
+                    const slotMinutes = hour * 60 + minute;
+                    option.disabled = isToday && slotMinutes <= currentMinutes;
+                });
+
+                if (timeSelect.selectedOptions.length && timeSelect.selectedOptions[0].disabled) {
+                    timeSelect.value = '';
+                }
+            }
+
+            if (dateInput && timeSelect) {
+                dateInput.addEventListener('change', updateTimeOptions);
+                updateTimeOptions();
+            }
         });
     </script>
 </body>

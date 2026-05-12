@@ -2,6 +2,7 @@
 session_start();
 require_once 'includes/functions.php';
 $is_logged_in = isset($_SESSION['patient_id']);
+$csrf_token = $is_logged_in ? generate_csrf_token() : '';
 $flash = get_flash();
 ?>
 <!DOCTYPE html>
@@ -32,7 +33,7 @@ $flash = get_flash();
                     <a href="appointments.php" class="nav-link">Appointments</a>
                     <a href="schedule.php" class="nav-link">Schedule</a>
                     <a href="dashboard.php" class="nav-link">Dashboard</a>
-                    <a href="logout.php" class="nav-link" onclick="return confirm('Are you sure you want to log out?');">Logout</a>
+                    <a href="logout.php?csrf_token=<?php echo escape($csrf_token); ?>" class="nav-link" onclick="return confirm('Are you sure you want to log out?');">Logout</a>
                 <?php else: ?>
                     <!-- Public Navigation -->
                     <a href="index.php" class="nav-link active">Home</a>

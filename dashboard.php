@@ -3,6 +3,7 @@ require_once 'config/database.php';
 require_once 'includes/functions.php';
 require_login();
 
+$csrf_token = generate_csrf_token();
 $pid = $_SESSION['patient_id'];
 $fname = escape($_SESSION['first_name']);
 $lname = escape($_SESSION['last_name']);
@@ -51,7 +52,7 @@ $records = $stmt->get_result();
                 <a href="appointments.php" class="nav-link">Appointments</a>
                 <a href="schedule.php" class="nav-link">Schedule</a>
                 <a href="dashboard.php" class="nav-link active">Dashboard</a>
-                <a href="logout.php" class="nav-link" onclick="return confirm('Are you sure you want to log out?');">Logout</a>
+                <a href="logout.php?csrf_token=<?php echo escape($csrf_token); ?>" class="nav-link" onclick="return confirm('Are you sure you want to log out?');">Logout</a>
             </div>
         </nav>
     </header>
@@ -68,7 +69,7 @@ $records = $stmt->get_result();
                 <li><a href="book_appointment.php">📅 Book Appointment</a></li>
                 <li><a href="appointments.php">📋 My Appointments</a></li>
                 <li><a href="schedule.php">📆 View Schedule</a></li>
-                <li><a href="logout.php" class="danger">🚪 Logout</a></li>
+                <li><a href="logout.php?csrf_token=<?php echo escape($csrf_token); ?>" class="danger">🚪 Logout</a></li>
             </ul>
         </aside>
 

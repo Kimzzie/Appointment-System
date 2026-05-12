@@ -3,6 +3,7 @@ require_once 'config/database.php';
 require_once 'includes/functions.php';
 require_login();
 
+$csrf_token = generate_csrf_token();
 $pid = $_SESSION['patient_id'];
 $error = '';
 $pre_date = isset($_GET['date']) ? $_GET['date'] : '';
@@ -24,18 +25,29 @@ if ($check_active->get_result()->num_rows > 0) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $service = trim($_POST['service']);
-    $date = $_POST['appointment_date'];
-    $time = $_POST['appointment_time'];
-
-    if (empty($service) || empty($date) || empty($time)) {
-        $error = 'All fields are required.';
+    if (!validate_csrf_token($_POST['csrf_token'] ?? '')) {
+        $error = 'Invalid form submission.';
     } else {
-        // Additional validation: prevent past dates
-        if ($date < $today) {
+        $service = trim($_POST['service']);
+        $date = $_POST['appointment_date'];
+        $time = $_POST['appointment_time'];
+
+        if (empty($service) || empty($date) || empty($time)) {
+            $error = 'All fields are required.';
+        } elseif (!is_valid_date($date)) {
+            $error = 'Invalid appointment date format.';
+        } elseif (!is_valid_time($time)) {
+            $error = 'Invalid appointment time format.';
+        } elseif (!in_array($time, get_valid_time_slots(), true)) {
+            $error = 'Selected appointment time is not available.';
+        } elseif (is_past_datetime($date, $time)) {
+            $error = 'You cannot book an appointment in the past. Please choose a future date and time.';
+        } elseif (is_past_date($date)) {
             $error = 'You cannot book appointments for past dates.';
+        } elseif (is_sunday($date)) {
+            $error = 'Our clinic is closed on Sundays! Please select another day.';
         } else {
-            // ✅ FIXED: Exclude cancelled appointments from availability check
+            // Exclude cancelled appointments from availability check
             $check = $conn->prepare('SELECT appointment_id FROM appointments WHERE appointment_date = ? AND appointment_time = ? AND status != "cancelled"');
             $check->bind_param('ss', $date, $time);
             $check->execute();
@@ -47,7 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->bind_param('isss', $pid, $service, $date, $time);
                 if ($stmt->execute()) {
                     flash('Appointment booked successfully!');
-                    header('Location: dashboard.php'); exit;
+                    header('Location: dashboard.php');
+                    exit;
                 } else {
                     $error = 'Booking failed.';
                 }
@@ -82,7 +95,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="auth-body">
                 <?php if ($error): ?><div style="color:var(--danger); text-align:center; margin-bottom:15px;"><?php echo escape($error); ?></div><?php endif; ?>
                 <form method="POST" action="">
-                    <div class="form-group">
+                    <input type="hidden" name="csrf_token" value="<?php echo escape($csrf_token); ?>">
+                <div class="form-group">
                         <label>Dental Service</label>
                         <select name="service" class="form-control" required>
                             <option value="">-- Select a Service --</option>
@@ -127,22 +141,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <footer class="footer"><div class="footer-content"><div class="footer-info">Dental Clinic Appointment System | 📞 0953-359-0785 | ✉️ dentalclinic@gmail.com</div><div class="footer-copyright">© 2026 Dental Clinic Appointment System. All rights reserved.</div></div></footer>
 
     <script>
-        document.getElementById('appointment_date').addEventListener('change', function() {
-            var selectedDate = new Date(this.value);
-            var today = new Date();
+        const dateInput = document.getElementById('appointment_date');
+        const timeSelect = document.querySelector('select[name="appointment_time"]');
+
+        function getTodayString() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function updateTimeOptions() {
+            if (!dateInput || !timeSelect) return;
+            const selectedDate = dateInput.value;
+            const todayString = getTodayString();
+            const isToday = selectedDate === todayString;
+            const now = new Date();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+            timeSelect.querySelectorAll('option').forEach(option => {
+                if (!option.value) return;
+                const [hour, minute] = option.value.split(':').map(Number);
+                const slotMinutes = hour * 60 + minute;
+                option.disabled = isToday && slotMinutes <= currentMinutes;
+            });
+
+            if (timeSelect.selectedOptions.length && timeSelect.selectedOptions[0].disabled) {
+                timeSelect.value = '';
+            }
+        }
+
+        function validateDateInput() {
+            const selectedDate = new Date(dateInput.value);
+            const today = new Date();
             today.setHours(0, 0, 0, 0);
-            
+
             if (selectedDate < today) {
                 alert("You cannot book appointments for past dates. Please select today or a future date.");
-                this.value = "";
+                dateInput.value = "";
+                updateTimeOptions();
                 return;
             }
-            
+
             if (selectedDate.getDay() === 0) {
                 alert("Our clinic is closed on Sundays! Please select a weekday or Saturday.");
-                this.value = "";
+                dateInput.value = "";
+                updateTimeOptions();
+                return;
             }
-        });
+
+            updateTimeOptions();
+        }
+
+        if (dateInput) {
+            dateInput.addEventListener('change', validateDateInput);
+            updateTimeOptions();
+        }
     </script>
 </body>
 </html>

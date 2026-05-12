@@ -3,6 +3,7 @@ require_once 'config/database.php';
 require_once 'includes/functions.php';
 require_login();
 
+$csrf_token = generate_csrf_token();
 $pid = $_SESSION['patient_id'];
 $flash = get_flash();
 
@@ -53,7 +54,7 @@ $result = $stmt->get_result();
                 <a href="appointments.php" class="nav-link active">Appointments</a>
                 <a href="schedule.php" class="nav-link">Schedule</a>
                 <a href="dashboard.php" class="nav-link">Dashboard</a>
-                <a href="logout.php" class="nav-link" onclick="return confirm('Are you sure you want to log out?');">Logout</a>
+                <a href="logout.php?csrf_token=<?php echo escape($csrf_token); ?>" class="nav-link" onclick="return confirm('Are you sure you want to log out?');">Logout</a>
             </div>
         </nav>
     </header>
@@ -109,9 +110,9 @@ $result = $stmt->get_result();
                     <div class="appointment-actions">
                         <?php if ($apt['status'] === 'pending'): ?>
                             <a href="edit_appointment.php?id=<?php echo $apt['appointment_id']; ?>" class="btn btn-primary btn-small">✏️ Edit</a>
-                            <a href="cancel_appointment.php?id=<?php echo $apt['appointment_id']; ?>" class="btn btn-danger btn-small" onclick="return confirm('Cancel this pending appointment?');">Cancel</a>
+                            <a href="cancel_appointment.php?id=<?php echo $apt['appointment_id']; ?>&csrf_token=<?php echo escape($csrf_token); ?>" class="btn btn-danger btn-small" onclick="return confirm('Cancel this pending appointment?');">Cancel</a>
                         <?php elseif ($apt['status'] === 'confirmed'): ?>
-                            <a href="cancel_appointment.php?id=<?php echo $apt['appointment_id']; ?>" class="btn btn-danger btn-small" onclick="return confirm('Cancel this confirmed appointment?');">Cancel</a>
+                            <a href="cancel_appointment.php?id=<?php echo $apt['appointment_id']; ?>&csrf_token=<?php echo escape($csrf_token); ?>" class="btn btn-danger btn-small" onclick="return confirm('Cancel this confirmed appointment?');">Cancel</a>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -151,7 +152,7 @@ $result = $stmt->get_result();
                         </div>
                     </div>
                     <div style="display: flex; gap: 10px;">
-                        <a href="delete_appointment.php?id=<?php echo $apt['appointment_id']; ?>" class="btn btn-danger btn-small" onclick="return confirm('Delete this record permanently?');">️ Delete</a>
+                        <a href="delete_appointment.php?id=<?php echo $apt['appointment_id']; ?>&csrf_token=<?php echo escape($csrf_token); ?>" class="btn btn-danger btn-small" onclick="return confirm('Delete this record permanently?');">️ Delete</a>
                     </div>
                 </div>
             <?php 

@@ -6,6 +6,8 @@ $error = '';
 $success = '';
 $resetLink = '';
 
+$is_localhost = in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1'], true);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email'] ?? '');
 
@@ -44,10 +46,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $headers .= "Reply-To: dentalclinic@gmail.com\r\n";
             $headers .= "Content-Type: text/plain; charset=UTF-8\r\n";
             
-            if (mail($to, $subject, $message, $headers)) {
+            if (@mail($to, $subject, $message, $headers)) {
                 $success = 'A password reset link has been sent to your email. Please check your inbox.';
+            } elseif ($is_localhost) {
+                $success = 'Email sending is not configured on localhost. Use the reset link below to continue.';
             } else {
                 $error = 'Unable to send reset email. Please try again later.';
+                $resetLink = '';
             }
         } else {
             $success = 'If that email is registered, a reset link has been sent. Please check your inbox.';
